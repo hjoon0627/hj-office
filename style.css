@@ -42,3 +42,12 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0d1026;borde
 nav button{flex:1;border:0;border-radius:0;background:none;color:var(--sub);min-height:54px;padding:4px}
 nav button.on{color:var(--gold);font-weight:700}
 button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 10px;max-width:92%;width:fit-content}
+.msg.boss{margin-left:auto;background:#3a3216;border-color:var(--gold)}
+.msg.peer{border-style:dashed;background:#171a3c}
+.msg p,.msg ul{margin-bottom:4px}
+.ask{color:var(--bad)}
+.sys{text-align:center;margin:12px 0}
+.chips{margin:0 0 14px}
+.row.chips>button{flex:1;min-height:40px;padding:4px;font-size:14px;white-space:nowrap}
+.chips .on{border-color:var(--gold);color:var(--gold);font-weight:700}

@@ -227,6 +227,40 @@ async function watch(done) {                       // 보낸 뒤에만 잠깐 �
   if (me === watchN) note('아직 처리 중이에요. 조금 뒤 위의 ↻ 를 눌러 주세요.');
 }
 
+// ── 통합 채팅 (보기 전용) ──
+const ENG = {codex: '🐱', gemini: '🦉', muse: '🐥', pickle: '☁️', claude: '🦊'};
+const VIL = {arcana: '🏰', commerce: '🏢', life: '🏡'};
+const SENT = {mailbox: '우체통에 넣음', sending: '보내는 중', sent: '전달됨', working: '작업 중', replied: '답 옴', failed: '실패', timeout: '답 없음', inbox: '업무함 보관'};
+async function pageChat(v) {
+  const hold = el('p', 's', '불러오는 중…'); v.append(hold);
+  try {
+    const t = await text('mobile/chat.json');
+    hold.remove();
+    if (!t) { v.append(el('p', 's', '아직 올라온 대화가 없어요. 집 PC가 켜져 있으면 몇 분 안에 올라와요.')); return }
+    const all = JSON.parse(t).messages, pick = view.village || '';
+    const bar = el('div', 'row chips');
+    for (const [k, n] of [['', '전체'], ['arcana', '🏰 게임'], ['commerce', '🏢 회사'], ['life', '🏡 개인']]) {
+      const b = btn(n, () => go({tab: 'chat', village: k}), k === pick ? 'on' : ''); b.setAttribute('aria-pressed', k === pick); bar.append(b);
+    }
+    v.append(bar);
+    const of = m => m.who === 'system' ? null : [m.village, ...(m.targets || []).map(x => Object.keys(VIL).find(k => all.some(o => o.village === k && o.villageName === x[0])))];
+    const ms = all.filter(m => !pick || of(m)?.includes(pick));
+    if (!ms.length) v.append(el('p', 's', '최근 대화가 없어요.'));
+    for (const m of ms) {
+      if (m.who === 'system') { v.append(el('p', 's sys', m.text)); continue }
+      const boss = m.who === 'boss', peer = m.who === 'peer', d = el('div', 'msg' + (boss ? ' boss' : peer ? ' peer' : ''));
+      const icon = VIL[m.village] || '';
+      d.append(el('div', 's', boss ? '👑 대표님' : peer ? `${icon} ${ENG[m.fromEng] || ''} ${m.from} → ${m.to}${m.kind === 'reply' ? ' (답)' : ''} · 주민끼리` : `${icon} ${ENG[m.ai] || ENG[m.engine] || ''} ${m.label || ''}`), md(m.text));
+      if (m.asking) d.append(el('div', 's ask', '🔴 대표님 확인을 기다렸던 말이에요'));
+      if (m.targets) d.append(el('div', 's', m.targets.map(x => `${x[1]} ${SENT[x[2]] || x[2]}`).join(' · ')));
+      d.append(el('div', 's', when(m.at)));
+      v.append(d);
+    }
+    v.append(el('p', 's', '보기 전용이에요. PC가 켜져 있을 때 새 대화가 몇 분 간격으로 올라와요.'));
+    if (view.end !== false && v.isConnected) { view.end = false; scrollTo(0, document.body.scrollHeight) }
+  } catch (e) { hold.textContent = ''; note(e.message, true) }
+}
+
 // ── 마을 · 새 회의 · 설정 ──
 async function pageTown(v) {
   const hold = el('div', 's', '불러오는 중…'); v.append(hold);
@@ -319,9 +353,9 @@ function render() {
   const m = tab === 'meet' && view.id ? S.meetings.find(x => x.id === view.id) : null;
   $('view').replaceChildren(v);            // 늦게 온 내용이 다른 화면에 섞이지 않게 매번 새 상자
   $('tabs').hidden = !has; $('reload').hidden = !has; $('back').hidden = !m;
-  $('ttl').textContent = m ? '회의' : {meet: 'HJ 관리소', town: '마을 상태', new: '새 회의', set: '설정'}[tab];
+  $('ttl').textContent = m ? '회의' : {meet: 'HJ 관리소', chat: '통합 채팅', town: '마을 상태', new: '새 회의', set: '설정'}[tab];
   for (const b of $('tabs').children) { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false') }
-  if (m) pageMeeting(v, m); else ({meet: pageList, town: pageTown, new: pageNew, set: pageSet})[tab](v);
+  if (m) pageMeeting(v, m); else ({meet: pageList, chat: pageChat, town: pageTown, new: pageNew, set: pageSet})[tab](v);
   scrollTo(0, y);
 }
 function go(next) {
