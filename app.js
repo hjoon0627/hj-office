@@ -256,9 +256,45 @@ async function pageChat(v) {
       d.append(el('div', 's', when(m.at)));
       v.append(d);
     }
-    v.append(el('p', 's', '보기 전용이에요. PC가 켜져 있을 때 새 대화가 몇 분 간격으로 올라와요.'));
+    S.sentSeen = all.filter(m => m.who === 'boss').map(m => m.text.replace(/^(@\S+\s+)+/, ''));
+    await pageSend(v);
+    v.append(el('p', 's', '답은 PC가 켜져 있을 때 몇 분 간격으로 올라와요. 위의 ↻ 로 확인하세요.'));
     if (view.end !== false && v.isConnected) { view.end = false; scrollTo(0, document.body.scrollHeight) }
   } catch (e) { hold.textContent = ''; note(e.message, true) }
+}
+
+const TO_V = {arcana: ['게임마을', '🏰 게임 마을'], commerce: ['회사마을', '🏢 회사 마을'], life: ['개인마을', '🏡 개인 마을']};
+let draft = '', to = {v: 'arcana', a: ''}, lately = [];
+const talk = f => { const t = body(f), h = (f.match(/^to: (.*)$/m) || [])[1] || ''; return [h.replace(/@/g, ''), t.trim()] };
+async function pageSend(v) {
+  const wait = [];
+  for (const p of Object.keys(S.files).filter(p => /^orders\/phone-\d+\.md$/.test(p))) { try { wait.push(talk(await text(p))) } catch { /* 다음에 다시 */ } }
+  lately = lately.filter(x => Date.now() - x.at < 180000 && !wait.some(w => w[1] === x.t) && !S.sentSeen?.includes(x.t));
+  for (const [w, t] of [...wait, ...lately.map(x => [x.w, x.t])]) v.append(el('div', 'msg boss wait', null, el('div', 's', '👑 대표님 → ' + w), el('div', '', t), el('div', 's', '📮 PC가 가져가기를 기다려요')));
+  const box = el('div', 'card send'), sel = (label, opts, cur, fn) => {
+    const s = el('select'); s.setAttribute('aria-label', label);
+    for (const [k, n] of opts) { const o = el('option', '', n); o.value = k; s.append(o) }
+    s.value = cur; s.onchange = () => fn(s.value); return s;
+  };
+  const ta = el('textarea'); ta.maxLength = 2800; ta.placeholder = '마을에 전할 말'; ta.setAttribute('aria-label', '마을에 전할 말'); ta.value = draft; ta.oninput = () => { draft = ta.value };
+  const err = el('p', 's'); err.setAttribute('aria-live', 'polite');
+  const b = btn('보내기', async () => {
+    const t = ta.value.trim();
+    if (!t) { err.textContent = '할 말을 적어 주세요.'; ta.focus(); return }
+    b.disabled = true; err.textContent = '보내는 중…';
+    try {
+      const is = await gh(`/repos/${get(K.repo)}/issues?state=open&labels=${encodeURIComponent('폰오더')}&per_page=1`);
+      if (!is.length) throw new Error('보내기 칸(폰오더 이슈)을 찾지 못했어요.');
+      const who = to.a ? AI_NAME[to.a] : '';
+      await gh(`/repos/${get(K.repo)}/issues/${is[0].number}/comments`, {body: `@오더 @${TO_V[to.v][0]}${who ? ' @' + who : ''}\n${t}`});
+      lately.push({w: TO_V[to.v][0] + (who ? ' ' + who : ''), t, at: Date.now()});
+      draft = ''; ta.blur(); render(); scrollTo(0, document.body.scrollHeight);
+      note('보냈어요. PC가 켜져 있으면 몇 분 안에 마을에 전달돼요.');
+    } catch (e) { b.disabled = false; err.textContent = '보냈는지 확인하지 못했어요. ' + e.message }
+  }, 'main');
+  box.append(el('div', 'row', null, sel('마을', Object.entries(TO_V).map(([k, x]) => [k, x[1]]), to.v, x => { to.v = x }),
+    sel('AI', [['', '창구 담당'], ...Object.entries(AI)], to.a, x => { to.a = x })), ta, err, b);
+  v.append(box);
 }
 
 // ── 마을 · 새 회의 · 설정 ──

@@ -51,3 +51,8 @@ button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-vi
 .chips{margin:0 0 14px}
 .row.chips>button{flex:1;min-height:40px;padding:4px;font-size:14px;white-space:nowrap}
 .chips .on{border-color:var(--gold);color:var(--gold);font-weight:700}
+.msg.wait{border-style:dashed;white-space:pre-wrap}
+.send .row{margin:0 0 8px}
+.send .row>select{flex:1;width:auto}
+.send textarea{min-height:80px}
+.send>button{width:100%}
